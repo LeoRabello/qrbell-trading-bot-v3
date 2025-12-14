@@ -1,0 +1,59 @@
+# ==============================
+# 🔒 Segurança / Credenciais
+# ==============================
+config.json
+config*.json
+*.env
+*.secret
+
+# ==============================
+# 🧠 Machine Learning / Modelos grandes
+# ==============================
+*.pkl
+*.joblib
+*.h5
+*.pt
+Machine_Learning/models/
+models/
+modelos/
+
+# ==============================
+# 🧾 Logs / Dados de operação
+# ==============================
+Logs/
+logs/
+dados/
+resultados/
+dados_brutos/
+dados_processados/
+historicos/
+graficos/
+*.log
+
+# ==============================
+# 📓 Jupyter
+# ==============================
+.ipynb_checkpoints/
+
+# ==============================
+# 🐍 Python cache
+# ==============================
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# ==============================
+# 📦 Build
+# ==============================
+build/
+dist/
+*.egg-info/
+
+# ==============================
+# 🖥 IDE / Sistema operacional
+# ==============================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
