@@ -81,10 +81,10 @@ def obter_dados_ativos(ativo, timeframe):
         "high": "maxima",
         "low": "minima",
         "close": "fechamento",
-        "time": "tempo"
+        "time": "time"
     }, inplace=True)
 
-    df["tempo"] = pd.to_datetime(df["tempo"], unit="s")
+    df["time"] = pd.to_datetime(df["time"], unit="s")
     return df
 
 # ============================================================
@@ -187,31 +187,6 @@ def enviar_ordem_stop(ativo, direcao, entry, sl, tp, lote, magic, cfg_mode="live
     return True
 
 # ============================================================
-# LOGS DE SISTEMA (alertas)
-# ============================================================
-def erro(msg):
-    print("❌ ERRO:", msg)
-
-def alerta(msg):
-    print("⚠️ ALERTA:", msg)
-
-def aviso_sinal(titulo, msg):
-    print(f"📡 {titulo}: {msg}")
-
-def abertura_trade(tipo, lote, entry, sl, tp):
-    print(f"🟩 ABERTURA {tipo} | lote={lote} | entry={entry} | sl={sl} | tp={tp}")
-
-def fechamento_trade(tipo, lucro, preco):
-    print(f"🟥 FECHAMENTO {tipo} | lucro={lucro} | preco={preco}")
-
-# ============================================================
-# HEARTBEAT (ping do robô)
-# ============================================================
-def heartbeat():
-    print(f"⏳ HEARTBEAT — {datetime.now().strftime('%H:%M:%S')}")
-
-
-# ============================================================
 # RESUMO DIÁRIO
 # ============================================================
 def resumo_diario(trades, lucro, winrate, drawdown):
@@ -279,7 +254,8 @@ def loop_principal(cfg):
             "perdas": 0,
             "historico_posicoes": set(),
             "ultimo_trade": "-",
-            "ultima_vela": None
+            "ultima_vela": None,
+            "boot_time": inicio_robo.strftime("%Y-%m-%d %H:%M:%S")
         }
         for ativo_cfg in ativos_cfg
     }
@@ -294,9 +270,16 @@ def loop_principal(cfg):
             # -------------------------------------------------
             # HEARTBEAT GLOBAL
             # -------------------------------------------------
-            if datetime.now() - ultimo_heartbeat > timedelta(minutes=heartbeat_minutos):
-                heartbeat()
-                ultimo_heartbeat = datetime.now()
+            if datetime.now() - ultimo_heartbeat >= timedelta(minutes=heartbeat_minutos):
+                try:
+                    uptime = str(datetime.now() - inicio_robo).split(".")[0]
+                    ativos = list(estado.keys())
+
+                    heartbeat(uptime=uptime, ativos=ativos)
+                    ultimo_heartbeat = datetime.now()
+                except Exception as e:
+                    print("Erro ao enviar heartbeat Telegram:", e)
+
 
             # =================================================
             # LOOP POR ATIVO
@@ -328,6 +311,13 @@ def loop_principal(cfg):
                         acc = mt5.account_info()
                         status_dict = {
                             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+
+                            # 🔑 compatibilidade com o dashboard
+                            "start_time": estado[ativo]["boot_time"],
+
+                            # 🔑 campo novo (semântico correto)
+                            "boot_time": estado[ativo]["boot_time"],
+
                             "ativo": ativo,
                             "timeframe": timeframe,
                             "modo": mode,
@@ -336,10 +326,12 @@ def loop_principal(cfg):
                             "equity": acc.equity if acc else None,
                             "posicoes_abertas": len(mt5.positions_get(symbol=ativo) or []),
                             "status": "ONLINE"
-                        }
+                    }
+                    
                         salvar_status_realtime(status_dict, ativo)
                     except Exception as erro_rt:
                         print("Erro heartbeat realtime:", erro_rt)
+
 
                     # ---------------------------------------------
                     # RESET DIÁRIO
@@ -369,7 +361,7 @@ def loop_principal(cfg):
                     if df.empty:
                         continue
 
-                    ultima = df.iloc[-1]["tempo"]
+                    ultima = df.iloc[-1]["time"]
                     preco_atual = df.iloc[-1]["fechamento"]
 
                     print(f"📡 QRλBEL ONLINE | {ativo} M{timeframe} | {preco_atual:.2f}")

@@ -142,13 +142,22 @@ def aviso_sinal(tipo, motivo):
 # ------------------------------------------------------------
 #  ✅ HEARTBEAT CONTROLADO PELO CONFIG
 # ------------------------------------------------------------
-def heartbeat():
-    _send(
-        f"🤖<b>ROBÔ QRλBEL ATIVO</b>\n"
-        f"⏱ {_now()}\n"
-        f"⏳ Intervalo: {HEARTBEAT_MINUTOS} min"
+def heartbeat(uptime=None, ativos=None):
+    msg = (
+        f"🤖 <b>Monitoramento QRλBEL — </b>\n"
+        f"🟢 Status: ONLINE\n"
+        f"⏱ Agora: {_now()}\n"
     )
 
+    if uptime:
+        msg += f"⏳ Uptime: {uptime}\n"
+
+    if ativos:
+        msg += f"📊 Ativos monitorados: {', '.join(ativos)}\n"
+
+    msg += f"🔁 Intervalo: {HEARTBEAT_MINUTOS} min"
+
+    _send(msg)
 
 # ------------------------------------------------------------
 #  ✅ PAINEL DE CONTROLE — STATUS INDIVIDUAL

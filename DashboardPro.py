@@ -33,7 +33,7 @@ st.markdown(
         .card { padding:16px; border-radius:12px; background:#111827; border:1px solid #1f2a40; box-shadow:0 0 10px #0A84FF33; }
         .kpi-title { font-size:13px; color:#9aa4b2; }
         .kpi-value { font-size:22px; font-weight:700; }
-        .logo-img { max-width:140px; }
+        .logo-img { max-width:300px; }
         h1 { text-align:center; color:#0A84FF; text-shadow:0 0 12px #0A84FF; }
     </style>
     """,
@@ -115,10 +115,10 @@ with col_logo:
     # tentar carregar logo local / fallback para URL
     logo_local = os.path.join(os.path.dirname(__file__), "logo.png") if '__file__' in globals() else "logo.png"
     if os.path.exists(logo_local):
-        st.image(logo_local, use_container_width=False, width=140)
+        st.image(logo_local, use_container_width=False, width=300)
     else:
         # imagem externa preservada do layout original
-        st.image("https://i.imgur.com/7QFZMNp.png", use_container_width=False, width=140)
+        st.image("https://i.imgur.com/7QFZMNp.png", use_container_width=False, width=300)
 
 with col_title:
     st.markdown("""
@@ -146,9 +146,26 @@ log_sinais = carregar_log_sinais(ativo_escolhido)
 # ================================================================
 colA, colB, colC, colD = st.columns(4)
 
-# STATUS
-status = dados.get("status") or dados.get("online") or ("ONLINE" if dados else "OFFLINE")
-cor_status = "#2ecc71" if str(status).upper() == "ONLINE" else "#e74c3c"
+# STATUS DO ROBÔ (ONLINE / OFFLINE baseado em atualização real)
+
+status = "OFFLINE"
+
+if dados and "timestamp" in dados:
+    try:
+        ultimo_update = datetime.strptime(
+            dados["timestamp"],
+            "%Y-%m-%d %H:%M:%S"
+        )
+
+        # considera ONLINE se atualizou nos últimos 30 segundos
+        if (datetime.now() - ultimo_update).total_seconds() < 30:
+            status = "ONLINE"
+
+    except Exception:
+        status = "OFFLINE"
+
+cor_status = "#2ecc71" if status == "ONLINE" else "#e74c3c"
+
 with colA:
     st.markdown(f"""
     <div class='card'>
@@ -366,17 +383,19 @@ with aba4:
 with aba5:
     st.subheader('🧠 Inteligência do Robô — Status Operacional')
 
-    # tempo online (a partir do realtime timestamp se existir)
+    # TEMPO ONLINE (só conta se o robô estiver ONLINE)
     tempo_online = '—'
-    if dados and 'timestamp' in dados:
+
+    if dados and "start_time" in dados and status == "ONLINE":
         try:
-            fmt = realtime['timestamp']
-            t0 = datetime.strptime(fmt, '%Y-%m-%d %H:%M:%S')
+            t0 = datetime.strptime(
+                dados["start_time"],
+                "%Y-%m-%d %H:%M:%S"
+            )
             tempo_online = str(datetime.now() - t0).split('.')[0]
         except Exception:
             tempo_online = '—'
-    else:
-        tempo_online = '—'
+
 
     ia_col1, ia_col2, ia_col3 = st.columns(3)
     ia_col1.markdown(f"""
